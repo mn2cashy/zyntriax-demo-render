@@ -116,10 +116,12 @@ jobs:
       - name: encode
         env:
           START: ${{ inputs.start }}
+          RES: ${{ inputs.res }}
         run: |
+          SHARP=""; if [ "$RES" -lt 100 ]; then SHARP="unsharp=5:5:0.5,"; fi
           ls frames | head -3; ls frames | wc -l
           ffmpeg -y -framerate 30 -start_number "$START" -i frames/frame_%04d.png -i audio.wav \
-            -vf "vignette=PI/6,noise=alls=3:allf=t,format=yuv420p" \
+            -vf "scale=3840:2160:flags=lanczos,${SHARP}vignette=PI/6,noise=alls=3:allf=t,format=yuv420p" \
             -c:v libx264 -preset slow -crf 14 -profile:v high -level 5.1 \
             -c:a aac -b:a 256k -shortest -movflags +faststart zyntriax_demo_4k.mp4
           ffmpeg -y -i zyntriax_demo_4k.mp4 -vf scale=1920:-2 -c:v libx264 -crf 18 -c:a copy -movflags +faststart zyntriax_demo_1080p.mp4
