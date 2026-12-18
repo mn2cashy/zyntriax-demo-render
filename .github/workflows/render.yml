@@ -1,0 +1,125 @@
+﻿name: render
+
+on:
+  workflow_dispatch:
+    inputs:
+      res:
+        description: resolution percent of 3840x2160
+        default: '100'
+      samples:
+        default: '64'
+      step:
+        description: render every nth frame (1 = full video)
+        default: '1'
+      chunks:
+        description: parallel runners
+        default: '20'
+      start:
+        default: '1'
+      end:
+        default: '300'
+
+env:
+  BLENDER_URL: https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          CHUNKS: ${{ inputs.chunks }}
+        run: echo "matrix=$(python3 -c "import json,os;print(json.dumps(list(range(int(os.environ['CHUNKS'])))))")" >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: blender
+          key: blender-4.2.3-linux
+      - name: blender
+        run: |
+          if [ ! -x blender/blender ]; then
+            curl -fsSL "$BLENDER_URL" -o b.tar.xz
+            mkdir -p blender && tar -xJf b.tar.xz -C blender --strip-components=1 && rm b.tar.xz
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3 libsm6 libgl1 libegl1 >/dev/null
+      - name: font
+        run: curl -fsSL -o font.ttf https://github.com/google/fonts/raw/main/ofl/archivoblack/ArchivoBlack-Regular.ttf || echo "font download failed, using default"
+      - name: render
+        env:
+          CHUNK: ${{ matrix.chunk }}
+          CHUNKS: ${{ inputs.chunks }}
+          RES: ${{ inputs.res }}
+          SAMPLES: ${{ inputs.samples }}
+          STEP: ${{ inputs.step }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          SAVE=""
+          if [ "$CHUNK" = "0" ]; then SAVE="--save scene/zyntriax_demo.blend"; mkdir -p scene; fi
+          blender/blender -b --factory-startup --python-exit-code 1 -P scene.py -- --chunk "$CHUNK" --chunks "$CHUNKS" --res "$RES" \
+            --samples "$SAMPLES" --step "$STEP" --start "$START" --end "$END" --out frames $SAVE 2>&1 \
+            | grep -vE "^Fra:.*(Sample|Synchroniz|Updating|Loading|Building|Initializ)"
+          ls frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: frames
+          retention-days: 3
+          compression-level: 0
+      - if: matrix.chunk == 0
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-blend
+          path: scene
+          retention-days: 3
+
+  stitch:
+    needs: render
+    if: inputs.step == '1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          merge-multiple: true
+          path: frames
+      - name: tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy
+      - name: audio
+        run: python3 audio.py audio.wav
+      - name: encode
+        env:
+          START: ${{ inputs.start }}
+        run: |
+          ls frames | head -3; ls frames | wc -l
+          ffmpeg -y -framerate 30 -start_number "$START" -i frames/frame_%04d.png -i audio.wav \
+            -vf "vignette=PI/6,noise=alls=3:allf=t,format=yuv420p" \
+            -c:v libx264 -preset slow -crf 14 -profile:v high -level 5.1 \
+            -c:a aac -b:a 256k -shortest -movflags +faststart zyntriax_demo_4k.mp4
+          ffmpeg -y -i zyntriax_demo_4k.mp4 -vf scale=1920:-2 -c:v libx264 -crf 18 -c:a copy -movflags +faststart zyntriax_demo_1080p.mp4
+          ls -la *.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: |
+            zyntriax_demo_4k.mp4
+            zyntriax_demo_1080p.mp4
+            audio.wav
+          retention-days: 7
+          compression-level: 0
