@@ -73,7 +73,7 @@ b.inputs['Emission Color'].default_value = (*ORANGE, 1)
 L.new(m2.outputs[0], b.inputs['Emission Strength'])
 
 chrome = principled('chrome', (0.96, 0.94, 0.91), 1.0, 0.05)
-floor_m = principled('floor', (0.003, 0.003, 0.004), 0.0, 0.7)
+floor_m = principled('floor', (0.0005, 0.0005, 0.0006), 0.0, 0.9)
 
 # ---------- world ----------
 world = bpy.data.worlds.new('w'); scene.world = world; world.use_nodes = True
