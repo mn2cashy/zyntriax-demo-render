@@ -59,7 +59,7 @@ oi = N.new('ShaderNodeObjectInfo')
 mr = N.new('ShaderNodeMapRange')
 mr.inputs['To Min'].default_value = 0.12; mr.inputs['To Max'].default_value = 0.34
 L.new(oi.outputs['Random'], mr.inputs['Value']); L.new(mr.outputs['Result'], b.inputs['Roughness'])
-gt = N.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.958
+gt = N.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.975
 L.new(oi.outputs['Random'], gt.inputs[0])
 geo = N.new('ShaderNodeNewGeometry'); sep = N.new('ShaderNodeSeparateXYZ')
 L.new(geo.outputs['Normal'], sep.inputs[0])
@@ -67,13 +67,13 @@ up = N.new('ShaderNodeMath'); up.operation = 'GREATER_THAN'; up.inputs[1].defaul
 L.new(sep.outputs['Z'], up.inputs[0])
 m1 = N.new('ShaderNodeMath'); m1.operation = 'MULTIPLY'
 L.new(gt.outputs[0], m1.inputs[0]); L.new(up.outputs[0], m1.inputs[1])
-m2 = N.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; m2.inputs[1].default_value = 9.0
+m2 = N.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; m2.inputs[1].default_value = 5.0
 L.new(m1.outputs[0], m2.inputs[0])
 b.inputs['Emission Color'].default_value = (*ORANGE, 1)
 L.new(m2.outputs[0], b.inputs['Emission Strength'])
 
 chrome = principled('chrome', (0.96, 0.94, 0.91), 1.0, 0.05)
-floor_m = principled('floor', (0.01, 0.01, 0.012), 0.5, 0.35)
+floor_m = principled('floor', (0.003, 0.003, 0.004), 0.0, 0.7)
 
 # ---------- world ----------
 world = bpy.data.worlds.new('w'); scene.world = world; world.use_nodes = True
@@ -186,7 +186,7 @@ def softbox(name, loc, target, sx_, sy_, strength, color=(1, 1, 1)):
     return o
 
 # reflections for the chrome: dim wall behind camera, strips overhead, moving sheen strip
-softbox('wall', (0, -32, 4), (0, 0, 1), 40, 6, 1.5, (0.8, 0.88, 1.0))
+softbox('wall', (0, -30, 4), (0, 0, 1), 46, 9, 4.0, (0.85, 0.9, 1.0))
 for x in (-7, 0, 7):
     softbox(f'strip{x}', (x, -8, 7), (0, 0, 1), 6, 1.0, 8)
 sheen = softbox('sheen', (-26, -26, 3), (0, 0, 1), 0.9, 9, 45)
@@ -198,9 +198,9 @@ scene.camera = cam
 tgt = bpy.data.objects.new('tgt', None); col.objects.link(tgt)
 c = cam.constraints.new('TRACK_TO'); c.target = tgt; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
 cd.sensor_width = 36; cd.dof.use_dof = True; cd.dof.focus_object = tgt; cd.dof.aperture_fstop = 2.0
-key_path(cam, 'location', [(1, (-27, -17, 1.8)), (150, (-10, -19, 3.4)), (300, (0, -15.2, 2.5))])
-key_path(tgt, 'location', [(1, (-4, 3, 0.6)), (150, (-1, 1, 0.9)), (300, (0, 0, 1.05))])
-key_path(cd, 'lens', [(1, 24), (150, 30), (300, 34)])
+key_path(cam, 'location', [(1, (-27, -17, 1.8)), (150, (-10, -19, 3.4)), (300, (0, -12.8, 2.2))])
+key_path(tgt, 'location', [(1, (-4, 3, 0.6)), (150, (-1, 1, 0.9)), (300, (0, 0, 1.1))])
+key_path(cd, 'lens', [(1, 24), (150, 30), (300, 32)])
 
 # ---------- render settings ----------
 r = scene.render; cy = scene.cycles

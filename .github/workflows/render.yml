@@ -28,6 +28,16 @@ jobs:
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
+      - uses: actions/cache@v4
+        with:
+          path: blender
+          key: blender-4.2.3-linux
+      - name: fetch blender once
+        run: |
+          if [ ! -x blender/blender ]; then
+            curl -fsSL --retry 6 --retry-all-errors --retry-delay 20 "$BLENDER_URL" -o b.tar.xz
+            mkdir -p blender && tar -xJf b.tar.xz -C blender --strip-components=1 && rm b.tar.xz
+          fi
       - id: m
         env:
           CHUNKS: ${{ inputs.chunks }}
@@ -50,7 +60,7 @@ jobs:
       - name: blender
         run: |
           if [ ! -x blender/blender ]; then
-            curl -fsSL "$BLENDER_URL" -o b.tar.xz
+            sleep $(( RANDOM % 30 )); curl -fsSL --retry 6 --retry-all-errors --retry-delay 25 "$BLENDER_URL" -o b.tar.xz
             mkdir -p blender && tar -xJf b.tar.xz -C blender --strip-components=1 && rm b.tar.xz
           fi
           sudo apt-get update -qq
