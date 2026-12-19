@@ -122,7 +122,8 @@ def sink(obj, f0, depth=-4.0, rest=0.0):
 
 # ---------- materials ----------
 M_WHITE = mat_principled('white', (0.9, 0.9, 0.92), 0.0, 0.35, (1, 1, 1), 0.35)
-M_BLUE_TXT = mat_principled('bluetxt', BLUE, 0.2, 0.3, BLUE_GLOW, 2.2)
+M_BLUE_TXT = mat_principled('bluetxt', (0.03, 0.2, 1.0), 0.1, 0.35, BLUE_GLOW, 0.7)
+M_URL = mat_principled('url', (0.85, 0.9, 1.0), 0.0, 0.3, (0.6, 0.75, 1.0), 1.2)
 M_Z = mat_principled('zmark', (0.02, 0.12, 0.85), 0.75, 0.16, coat=1.0)
 M_SILVER = mat_principled('silver', SILVER, 1.0, 0.12)
 M_CARD = mat_principled('card', (0.02, 0.025, 0.045), 0.6, 0.22)
@@ -196,7 +197,7 @@ for i, ch in enumerate('ZYNTRIAX'):
     letters.append(e)
 
 url = empty('url', (0, 0, 0), logo)
-text('urlt', 'zyntriax.com', 0.42, M_BLUE_TXT, F_WORD, url, (0, -0.2, 0.35), extrude=0.03, bevel=0.006)
+text('urlt', 'zyntriax.com', 0.5, M_URL, F_WORD, url, (0, -0.3, 0.25), extrude=0.03, bevel=0.006)
 rise(url, 540, depth=-1.5, dur=10)
 
 ring_m = mat_emit('ring', BLUE_GLOW, 0.0)
@@ -213,11 +214,11 @@ key_emit(ring_m, [(71, 0), (72, 25), (100, 0), (527, 0), (528, 25), (556, 0)])
 # ---------- station B: hook ----------
 BX = 40.0
 for i, (line, mat) in enumerate((('Find you.', M_WHITE), ('Book you.', M_WHITE), ('Pay you.', M_BLUE_TXT))):
-    e = empty(f'hook{i}', (BX - 4.6, 0, 0))
+    e = empty(f'hook{i}', (BX - 4.0, 0, 0))
     text(f'hookt{i}', line, 1.25, mat, F_HEAD, e, (0, 0, 3.55 - i * 1.45), align='LEFT', extrude=0.12, bevel=0.015)
-    rise(e, 130 + i * 15, depth=-6, dur=10)
-sub = empty('hooksub', (BX - 4.6, 0, 0))
-text('hooksubt', 'Websites, apps and booking systems for small businesses.', 0.32, M_WHITE, F_HEAD, sub,
+    rise(e, 124 + i * 15, depth=-6, dur=10)
+sub = empty('hooksub', (BX - 4.0, 0, 0))
+text('hooksubt', 'Websites, apps and booking systems for small businesses.', 0.4, M_WHITE, F_HEAD, sub,
      (0, 0, 0.35), align='LEFT', extrude=0.02, bevel=0.004, maxw=9.4)
 rise(sub, 178, depth=-1.5, dur=10)
 
@@ -331,7 +332,7 @@ def softbox(name, loc, target, sx, sy, strength, color=(1, 1, 1)):
 
 for sx in (0.0, 40.0, 80.0, 120.0, 160.0):
     area(f'key{sx}', (sx - 3, -9, 11), (sx, 0, 1.5), 12, 1800, (0.85, 0.9, 1.0))
-    area(f'rim{sx}', (sx, 7, 5), (sx, 0, 2), 9, 1400, (0.25, 0.45, 1.0))
+    area(f'rim{sx}', (sx, 12, 11), (sx, 0, 2), 6, 2600, (0.25, 0.45, 1.0))
     softbox(f'wall{sx}', (sx, -30, 4), (sx, 0, 2), 34, 9, 3.0, (0.85, 0.9, 1.0))
     for k in (-6, 0, 6):
         softbox(f'strip{sx}{k}', (sx + k, -7, 8), (sx, 0, 2), 5, 0.8, 6)
@@ -345,22 +346,33 @@ cd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cd); col.obj
 tgt = empty('tgt')
 c = cam.constraints.new('TRACK_TO'); c.target = tgt; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
 cd.sensor_width = 36; cd.lens = 35; cd.dof.use_dof = True; cd.dof.focus_object = tgt; cd.dof.aperture_fstop = 4.0
-SHOTS = [  # (frame, cam, target)
-    (1, (0, -24, 3.6), (0, 0, 2.9)),
-    (110, (0, -13.2, 2.9), (0, 0, 2.7)),
-    (122, (40, -13.0, 2.4), (40, 0, 2.3)),
-    (206, (40.5, -12.0, 2.4), (40.3, 0, 2.3)),
-    (218, (80, -15.2, 2.5), (80, 0, 2.5)),
-    (352, (80, -14.0, 2.5), (80, 0, 2.5)),
-    (364, (120, -13.8, 2.5), (120, 0, 2.6)),
-    (444, (120, -12.8, 2.5), (120, 0, 2.6)),
-    (456, (160, -13.2, 2.2), (160, 0, 2.0)),
-    (502, (160, -12.4, 2.2), (160, 0, 2.0)),
-    (516, (0, -14.6, 2.9), (0, 0, 2.6)),
-    (600, (0, -12.6, 2.8), (0, 0, 2.6)),
+HOLDS = [  # (f0, f1, cam0, cam1, tgt0, tgt1)
+    (1, 110, (0, -24, 3.6), (0, -13.2, 2.9), (0, 0, 2.9), (0, 0, 2.7)),
+    (122, 206, (40, -13.0, 2.4), (40, -12.0, 2.4), (40, 0, 2.3), (40, 0, 2.3)),
+    (218, 352, (80, -15.2, 2.5), (80, -14.0, 2.5), (80, 0, 2.5), (80, 0, 2.5)),
+    (364, 444, (120, -13.8, 2.5), (120, -12.8, 2.5), (120, 0, 2.6), (120, 0, 2.6)),
+    (456, 502, (160, -13.2, 2.2), (160, -12.4, 2.2), (160, 0, 2.0), (160, 0, 2.0)),
+    (516, 600, (0, -14.6, 2.9), (0, -12.6, 2.8), (0, 0, 2.6), (0, 0, 2.6)),
 ]
-for f, cl, tl in SHOTS:
-    keys(cam, 'location', [(f, cl)]); keys(tgt, 'location', [(f, tl)])
+def vlerp(a, b, t): return tuple(a[k] + (b[k] - a[k]) * t for k in range(3))
+def ease(t): return t * t * (3 - 2 * t)
+def cam_at(f):
+    for i, (f0, f1, c0, c1, t0, t1) in enumerate(HOLDS):
+        if f0 <= f <= f1:
+            u = (f - f0) / (f1 - f0)
+            if i == 0: u = 1 - (1 - u) ** 2
+            return vlerp(c0, c1, u), vlerp(t0, t1, u)
+        if i + 1 < len(HOLDS) and f1 < f < HOLDS[i + 1][0]:
+            n = HOLDS[i + 1]; u = ease((f - f1) / (n[0] - f1))
+            return vlerp(c1, n[2], u), vlerp(t1, n[4], u)
+    return HOLDS[-1][3], HOLDS[-1][5]
+for f in range(0, 602):
+    cl, tl = cam_at(max(f, 1))
+    cam.location = cl; cam.keyframe_insert('location', frame=f)
+    tgt.location = tl; tgt.keyframe_insert('location', frame=f)
+for o in (cam, tgt):
+    for fc in o.animation_data.action.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
 
 # ---------- render ----------
 r = scene.render; cy = scene.cycles
